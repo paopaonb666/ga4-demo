@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大数据实验一 - GA4用户行为采集演示</title>
+    <!-- Google tag (gtag.js) - 请将 G-R3QPJSC5W9 替换为你的 Measurement ID -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-R3QPJSC5W9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-R3QPJSC5W9', {
+            'page_title': document.title,
+            'page_location': window.location.href,
+            'send_page_view': true
+        });
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        .header h1 { font-size: 2.2em; margin-bottom: 10px; }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 16px;
+            font-size: 1.4em;
+        }
+        .card p { line-height: 1.8; margin-bottom: 12px; }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-success { background: #48bb78; color: white; }
+        .btn-success:hover { background: #38a169; transform: translateY(-2px); }
+        .btn-warning { background: #ed8936; color: white; }
+        .btn-warning:hover { background: #dd6b20; transform: translateY(-2px); }
+        .btn-danger { background: #e53e3e; color: white; }
+        .btn-danger:hover { background: #c53030; transform: translateY(-2px); }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #718096;
+            font-size: 0.9em;
+            margin-top: 4px;
+        }
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .product-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .product-img {
+            height: 140px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3em;
+        }
+        .product-info { padding: 16px; }
+        .product-info h3 { font-size: 1.1em; margin-bottom: 6px; }
+        .product-info .price { color: #e53e3e; font-size: 1.3em; font-weight: bold; }
+        .product-actions { padding: 0 16px 16px; display: flex; gap: 8px; }
+        .product-actions .btn { flex: 1; padding: 8px; font-size: 13px; }
+        .log-area {
+            background: #1a202c;
+            color: #68d391;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 16px;
+        }
+        .log-area .log-entry { padding: 2px 0; border-bottom: 1px solid #2d3748; }
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-bar .status-item { display: flex; align-items: center; gap: 6px; }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #48bb78;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>大数据实验一</h1>
+            <p>Google Analytics 4 用户行为采集与数据分析演示</p>
+        </div>
+
+        <div class="card">
+            <h2>实验介绍</h2>
+            <p>本页面是一个功能完整的电商演示网站，用于展示 GA4 用户行为数据采集的完整流程。</p>
+            <p>你在这个页面上的每一次点击、滚动、浏览都会被 GA4 记录，用于后续的数据分析。</p>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="pv-count">0</div>
+                    <div class="stat-label">页面浏览</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="click-count">0</div>
+                    <div class="stat-label">按钮点击</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="cart-count">0</div>
+                    <div class="stat-label">加购次数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="time-count">0s</div>
+                    <div class="stat-label">停留时长</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>交互测试区</h2>
+            <p>点击以下按钮，触发不同类型的 GA4 事件：</p>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="trackEvent('button_click', {button_name: '测试按钮A', button_id: 'btn_test_a'})">
+                    测试按钮 A
+                </button>
+                <button class="btn btn-success" onclick="trackEvent('button_click', {button_name: '测试按钮B', button_id: 'btn_test_b'})">
+                    测试按钮 B
+                </button>
+                <button class="btn btn-warning" onclick="trackEvent('scroll_to_section', {section: 'products'})">
+                    滚动到商品区
+                </button>
+                <button class="btn btn-danger" onclick="trackEvent('form_submit', {form_name: '订阅表单'})">
+                    模拟表单提交
+                </button>
+            </div>
+        </div>
+
+        <div class="card" id="products">
+            <h2>商品展示区</h2>
+            <p>浏览商品、加入购物车、模拟购买流程：</p>
+            <div class="product-grid">
+                <div class="product-card">
+                    <div class="product-img">📱</div>
+                    <div class="product-info">
+                        <h3>智能手机 Pro</h3>
+                        <div class="price">¥4,999</div>
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn btn-primary" onclick="addToCart('P001', '智能手机 Pro', 4999)">加购</button>
+                        <button class="btn btn-success" onclick="purchase('P001', '智能手机 Pro', 4999)">购买</button>
+                    </div>
+                </div>
+                <div class="product-card">
+                    <div class="product-img">💻</div>
+                    <div class="product-info">
+                        <h3>轻薄笔记本</h3>
+                        <div class="price">¥6,999</div>
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn btn-primary" onclick="addToCart('P002', '轻薄笔记本', 6999)">加购</button>
+                        <button class="btn btn-success" onclick="purchase('P002', '轻薄笔记本', 6999)">购买</button>
+                    </div>
+                </div>
+                <div class="product-card">
+                    <div class="product-img">🎧</div>
+                    <div class="product-info">
+                        <h3>无线耳机</h3>
+                        <div class="price">¥999</div>
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn btn-primary" onclick="addToCart('P003', '无线耳机', 999)">加购</button>
+                        <button class="btn btn-success" onclick="purchase('P003', '无线耳机', 999)">购买</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>事件日志</h2>
+            <p>这里实时显示发送到 GA4 的事件记录：</p>
+            <div class="log-area" id="event-log">
+                <div class="log-entry">[系统] GA4 跟踪已启动...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot"></div>
+            <span>GA4 实时追踪中</span>
+        </div>
+        <div class="status-item">
+            <span>Measurement ID: <strong id="ga-id">G-R3QPJSC5W9</strong></span>
+        </div>
+        <div class="status-item">
+            <span>当前页面: <strong id="page-path">/</strong></span>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GA4 事件跟踪脚本 ====================
+
+        const pageLoadTime = Date.now();
+        let clickCount = 0;
+        let cartCount = 0;
+        let purchaseCount = 0;
+        let maxScrollDepth = 0;
+
+        // 更新页面路径显示
+        document.getElementById('page-path').textContent = window.location.pathname;
+
+        // 日志显示
+        function addLog(message) {
+            const log = document.getElementById('event-log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const now = new Date();
+            entry.textContent = `[${now.toLocaleTimeString()}] ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // 通用事件发送函数
+        function trackEvent(eventName, params = {}) {
+            clickCount++;
+            document.getElementById('click-count').textContent = clickCount;
+
+            const eventParams = {
+                ...params,
+                timestamp: new Date().toISOString(),
+                page_title: document.title,
+                page_location: window.location.href
+            };
+
+            gtag('event', eventName, eventParams);
+            addLog(`[事件] ${eventName} - ${JSON.stringify(params)}`);
+        }
+
+        // 加购事件
+        function addToCart(productId, productName, price) {
+            cartCount++;
+            document.getElementById('cart-count').textContent = cartCount;
+
+            gtag('event', 'add_to_cart', {
+                currency: 'CNY',
+                value: price,
+                items: [{
+                    item_id: productId,
+                    item_name: productName,
+                    price: price,
+                    quantity: 1
+                }]
+            });
+            addLog(`[电商] 加购 - ${productName} (¥${price})`);
+        }
+
+        // 购买事件
+        function purchase(productId, productName, price) {
+            purchaseCount++;
+            const orderId = 'ORD' + Date.now();
+
+            gtag('event', 'purchase', {
+                transaction_id: orderId,
+                currency: 'CNY',
+                value: price,
+                tax: 0,
+                shipping: 0,
+                items: [{
+                    item_id: productId,
+                    item_name: productName,
+                    price: price,
+                    quantity: 1
+                }]
+            });
+            addLog(`[电商] 购买 - ${productName} (¥${price}) 订单号: ${orderId}`);
+        }
+
+        // 页面浏览计时
+        setInterval(() => {
+            const seconds = Math.floor((Date.now() - pageLoadTime) / 1000);
+            document.getElementById('time-count').textContent = seconds + 's';
+        }, 1000);
+
+        // PV 计数
+        document.getElementById('pv-count').textContent = '1';
+
+        // 滚动深度跟踪
+        let scrollReported = {25: false, 50: false, 75: false, 90: false};
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            if (docHeight <= 0) return;
+            const scrollPercent = Math.round((scrollTop / docHeight) * 100);
+            maxScrollDepth = Math.max(maxScrollDepth, scrollPercent);
+
+            [25, 50, 75, 90].forEach(threshold => {
+                if (scrollPercent >= threshold && !scrollReported[threshold]) {
+                    scrollReported[threshold] = true;
+                    gtag('event', 'scroll', {percent_scrolled: threshold});
+                    addLog(`[滚动] 页面滚动深度达到 ${threshold}%`);
+                }
+            });
+        }, {passive: true});
+
+        // 页面离开事件
+        window.addEventListener('beforeunload', () => {
+            const duration = Math.floor((Date.now() - pageLoadTime) / 1000);
+            gtag('event', 'page_timing', {
+                duration_seconds: duration,
+                engagement_time_msec: duration * 1000
+            });
+        });
+
+        // 页面加载完成日志
+        addLog('[系统] 页面已加载，开始追踪用户行为');
+        addLog(`[系统] 当前URL: ${window.location.href}`);
+
+        console.log('%c 大数据实验一 - GA4 演示 ', 'background: #667eea; color: white; font-size: 16px; padding: 8px;');
+        console.log('请将 gtag.js 中的 G-R3QPJSC5W9 替换为你的 Measurement ID');
+    </script>
+</body>
+</html>
